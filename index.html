@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPG Multi-Char Sheet PRO</title>
+    <style>
+        :root {
+            --gold: #d4af37; --bg: #0f0f0f; --card: #1a1a1a;
+            --input-bg: #121212; --text: #e0e0e0; --border: #333;
+            --accent: #222; --danger: #e74c3c; --success: #27ae60;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 10px; font-size: 14px; padding-bottom: 80px; }
+        
+        .char-selector { display: flex; gap: 8px; margin-bottom: 15px; justify-content: center; position: sticky; top: 0; z-index: 110; background: var(--bg); padding: 5px; }
+        .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; flex-grow: 1; text-align: center; }
+        .tab-btn.active { background: var(--gold); color: black; border-color: var(--gold); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .section { background: var(--card); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px; }
+        h2 { color: var(--gold); font-size: 0.95rem; text-transform: uppercase; margin: 0 0 10px; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .field { width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; margin-bottom: 5px; outline: none; font-size: 1.1rem; }
+        
+        /* НОВЫЕ СТИЛИ КАЛЬКУЛЯТОРА АТРИБУТОВ */
+        .attr-calc-row { display: flex; align-items: center; justify-content: space-between; background: var(--accent); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+        .calc-wrap { display: flex; align-items: center; gap: 4px; }
+        .calc-in { width: 45px; background: #000; border: 1px solid #444; color: #fff; text-align: center; padding: 6px 0; border-radius: 4px; font-size: 1rem; outline: none; }
+        .calc-res { width: 50px; background: #000; border: 1px solid var(--gold); color: var(--gold); text-align: center; padding: 6px 0; border-radius: 4px; font-weight: bold; font-size: 1.1rem; }
+        .calc-sign { color: var(--gold); font-weight: bold; padding: 0 2px; }
+
+        /* ЭКИПИРОВКА */
+        .equip-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #333; }
+        .equip-label { font-size: 1.1rem; color: var(--gold); font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        .equip-main-row { display: flex; gap: 5px; align-items: center; margin-bottom: 4px; }
+        .eq-mod { width: 50px; text-align: center; font-weight: bold; color: var(--success); border: 1px solid var(--border); background: #000; border-radius: 4px; padding: 8px 2px; outline: none; }
+        .eq-name { flex: 1; border: 1px solid var(--border); background: var(--input-bg); color: #fff; padding: 8px; border-radius: 4px; font-size: 1rem; outline: none; }
+        .eq-price { width: 80px; text-align: center; border: 1px solid var(--gold); background: #000; color: var(--gold); padding: 8px 2px; border-radius: 4px; font-size: 0.9rem; outline: none; }
+        .eq-effect { width: 100%; border: 1px solid #444; background: #111; color: #aaa; padding: 6px 10px; border-radius: 4px; font-size: 0.9rem; font-style: italic; outline: none; }
+
+        .row { display: flex; align-items: center; justify-content: space-between; background: var(--accent); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+        .btn-ctrl { background: #444; color: white; border: none; width: 38px; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1.3rem; }
+        .list-edit-input { background: transparent; border: none; color: white; font-size: 1.1rem; font-weight: bold; width: 100%; outline: none; }
+        .val-display { width: 40px; text-align: center; font-weight: bold; color: var(--gold); font-size: 1.3rem; }
+
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .menu-btn { background: var(--accent); border: 1px solid var(--gold); color: var(--gold); padding: 12px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; cursor: pointer; text-align: center; text-transform: uppercase; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; z-index: 1000; padding: 10px; align-items: center; justify-content: center; }
+        .modal-content { width: 100%; max-width: 600px; background: var(--card); border: 1px solid var(--gold); border-radius: 12px; padding: 20px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close { position: absolute; top: 10px; right: 15px; color: var(--gold); font-size: 2.2rem; cursor: pointer; z-index: 10; }
+        
+        .io-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: #111; padding: 10px; border-top: 2px solid var(--gold); display: flex; gap: 10px; z-index: 200; }
+        .io-btn { flex: 1; padding: 12px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 0.8rem; text-transform: uppercase; }
+
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="char-selector">
+    <div class="tab-btn active" onclick="switchChar('main')">Гл</div>
+    <div class="tab-btn" onclick="switchChar('1')">1</div>
+    <div class="tab-btn" onclick="switchChar('2')">2</div>
+    <div class="tab-btn" onclick="switchChar('3')">3</div>
+    <div class="tab-btn" onclick="switchChar('pet')">Пит</div>
+</div>
+
+<div class="grid">
+    <div class="col">
+        <div class="section">
+            <h2>ПЕРСОНАЖ 👤</h2>
+            <input type="text" id="name" class="field" placeholder="Имя героя..." oninput="upd('name', this.value)">
+            <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 10px;">
+                <input type="text" id="class" class="field" placeholder="Класс..." oninput="upd('class', this.value)">
+                <input type="number" id="lvl" class="field" placeholder="Ур." oninput="upd('lvl', this.value)">
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>АТРИБУТЫ</h2>
+            <div class="row"><span>ОЗ</span><div style="display:flex; align-items:center"><input type="number" id="cur-оз" class="calc-in" style="margin-right:10px" oninput="updCurAttr('оз', this.value)"><button class="btn-ctrl" onclick="modAttr('оз',-1)">-</button><span id="at-оз" class="val-display">0</span><button class="btn-ctrl" onclick="modAttr('оз',1)">+</button></div></div>
+            
+            <div class="attr-calc-row">
+                <span style="font-weight:bold">АТК</span>
+                <div class="calc-wrap">
+                    <input type="number" class="calc-in" id="atk-v1" placeholder="0" oninput="runCalc('atk')">
+                    <span class="calc-sign">+</span>
+                    <input type="number" class="calc-in" id="atk-v2" placeholder="0" oninput="runCalc('atk')">
+                    <span class="calc-sign">=</span>
+                    <input type="text" class="calc-res" id="at-атк" readonly value="0">
+                </div>
+            </div>
+
+            <div class="attr-calc-row">
+                <span style="font-weight:bold">ЗАЩ</span>
+                <div class="calc-wrap">
+                    <input type="number" class="calc-in" id="def-v1" placeholder="0" oninput="runCalc('def')">
+                    <span class="calc-sign">+</span>
+                    <input type="number" class="calc-in" id="def-v2" placeholder="0" oninput="runCalc('def')">
+                    <span class="calc-sign">=</span>
+                    <input type="text" class="calc-res" id="at-защ" readonly value="0">
+                </div>
+            </div>
+
+            <div class="row"><span>ОМ</span><div style="display:flex; align-items:center"><input type="number" id="cur-ом" class="calc-in" style="margin-right:10px" oninput="updCurAttr('ом', this.value)"><button class="btn-ctrl" onclick="modAttr('ом',-1)">-</button><span id="at-ом" class="val-display">0</span><button class="btn-ctrl" onclick="modAttr('ом',1)">+</button></div></div>
+        </div>
+
+        <div class="section">
+            <h2>ХАРАКТЕРИСТИКИ</h2>
+            <div id="statList"></div>
+            <div class="menu-grid">
+                <div class="menu-btn" onclick="openModal('modalBag')">🎒 РЮКЗАК</div>
+                <div class="menu-btn" onclick="openModal('modalQuests')">📜 КВЕСТЫ</div>
+                <div class="menu-btn" onclick="openModal('modalSkills')">⚔️ НАВЫКИ</div>
+                <div class="menu-btn" onclick="openModal('modalProfs')">🛠️ ПРОФЕССИИ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="section">
+            <h2>ЭКИПИРОВКА</h2>
+            <div id="equipList"></div>
+        </div>
+        <div class="section"><h2>РЕПУТАЦИЯ</h2><div class="rep-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px" id="repList"></div></div>
+    </div>
+</div>
+
+<div class="io-panel">
+    <button class="io-btn" style="background:var(--success); color:white" onclick="exportData()">💾 Сохранить</button>
+    <button class="io-btn" style="background:#3498db; color:white" onclick="document.getElementById('importFile').click()">📂 Загрузить</button>
+    <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+</div>
+
+<div id="modalBag" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalBag')">&times;</span><h2>🎒 РЮКЗАК</h2><div id="bagList"></div></div></div>
+<div id="modalProfs" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalProfs')">&times;</span><h2>🛠️ ПРОФЕССИИ</h2><div id="profsList"></div></div></div>
+<div id="modalQuests" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalQuests')">&times;</span><h2>📜 КВЕСТЫ</h2><div id="qList"></div></div></div>
+<div id="modalSkills" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalSkills')">&times;</span><h2>⚔️ НАВЫКИ</h2><div id="sList"></div></div></div>
+<div id="modalBio" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalBio')">&times;</span><h2>📜 БИОГРАФИЯ</h2><textarea id="bio-story" class="field" style="height:300px; resize:none" oninput="upd('bioStory', this.value)"></textarea></div></div>
+
+<script>
+    const slots = ['Оружие 1','Оружие 2','Доспех','Амулет','Артефакт','Разное'];
+    const sKeys = ['сил','лов','инт','хар'];
+    const factions = ['Люди','Эльфы','Орки','Гномы','Тролли','Пикси','Велиты','Дракены','Кат-шаки'];
+    
+    let curId = 'main';
+    let allChars = JSON.parse(localStorage.getItem('skymir_v6')) || {
+        main: createNewChar(), '1': createNewChar(), '2': createNewChar(), '3': createNewChar(), 'pet': createNewChar()
+    };
+
+    function createNewChar() {
+        return {
+            name:'', class:'', lvl:1, stats:{сил:10, лов:10, инт:10, хар:10}, 
+            attrs:{оз:0, ом:0, atk_v1:0, atk_v2:0, def_v1:0, def_v2:0}, 
+            currentAttrs:{оз:0, ом:0}, equip:{}, rep:{}, bag:[], quests:[], skills:[], profs:[]
+        };
+    }
+
+    function init() {
+        document.getElementById('statList').innerHTML = sKeys.map(k => `
+            <div class="row"><span>${k.toUpperCase()}</span><div style="display:flex; align-items:center"><button class="btn-ctrl" onclick="modStat('${k}',-1)">-</button><span id="st-${k}" class="val-display">0</span><button class="btn-ctrl" onclick="modStat('${k}',1)">+</button></div></div>
+        `).join('');
+
+        document.getElementById('equipList').innerHTML = slots.map(s => `
+            <div class="equip-item">
+                <label class="equip-label">${s}</label>
+                <div class="equip-main-row">
+                    <input type="text" class="eq-mod" placeholder="+0" maxlength="3" oninput="updEqComp('${s}', 'mod', this.value)" id="eq-mod-${s}">
+                    <input type="text" class="eq-name" placeholder="Название..." oninput="updEqComp('${s}', 'name', this.value)" id="eq-name-${s}">
+                    <input type="text" class="eq-price" placeholder="Цена" oninput="updEqComp('${s}', 'price', this.value)" id="eq-price-${s}">
+                </div>
+                <input type="text" class="eq-effect" placeholder="Эффект..." oninput="updEqComp('${s}', 'eff', this.value)" id="eq-eff-${s}">
+            </div>
+        `).join('');
+
+        document.getElementById('repList').innerHTML = factions.map(f => `
+            <div style="background:var(--accent); padding:5px; border-radius:6px; text-align:center; border:1px solid #333"><span style="font-size:0.7rem; color:#bbb; display:block">${f}</span><span style="font-size:1.2rem; font-weight:bold; color:var(--gold); cursor:pointer" onclick="promptRep('${f}')" id="rep-${f}">0</span></div>
+        `).join('');
+        render();
+    }
+
+    function runCalc(type) {
+        const v1 = parseInt(document.getElementById(`${type}-v1`).value) || 0;
+        const v2 = parseInt(document.getElementById(`${type}-v2`).value) || 0;
+        const res = v1 + v2;
+        allChars[curId].attrs[`${type}_v1`] = v1;
+        allChars[curId].attrs[`${type}_v2`] = v2;
+        document.getElementById(`at-${type === 'atk' ? 'атк' : 'защ'}`).value = res;
+        save();
+    }
+
+    function render() {
+        const c = allChars[curId];
+        document.getElementById('name').value = c.name;
+        document.getElementById('class').value = c.class;
+        document.getElementById('lvl').value = c.lvl;
+        
+        sKeys.forEach(k => document.getElementById(`st-${k}`).innerText = c.stats[k]);
+        document.getElementById('at-оз').innerText = c.attrs.оз;
+        document.getElementById('at-ом').innerText = c.attrs.ом;
+        document.getElementById('cur-оз').value = c.currentAttrs.оз;
+        document.getElementById('cur-ом').value = c.currentAttrs.ом;
+
+        // Заполнение калькуляторов
+        document.getElementById('atk-v1').value = c.attrs.atk_v1 || 0;
+        document.getElementById('atk-v2').value = c.attrs.atk_v2 || 0;
+        document.getElementById('at-атк').value = (c.attrs.atk_v1 || 0) + (c.attrs.atk_v2 || 0);
+        
+        document.getElementById('def-v1').value = c.attrs.def_v1 || 0;
+        document.getElementById('def-v2').value = c.attrs.def_v2 || 0;
+        document.getElementById('at-защ').value = (c.attrs.def_v1 || 0) + (c.attrs.def_v2 || 0);
+
+        slots.forEach(s => {
+            const d = c.equip[s] || {mod:'', name:'', price:'', eff:''};
+            document.getElementById(`eq-mod-${s}`).value = d.mod;
+            document.getElementById(`eq-name-${s}`).value = d.name;
+            document.getElementById(`eq-price-${s}`).value = d.price;
+            document.getElementById(`eq-eff-${s}`).value = d.eff;
+        });
+        factions.forEach(f => document.getElementById(`rep-${f}`).innerText = c.rep[f] || 0);
+    }
+
+    function switchChar(id) { curId = id; render(); document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.innerText === (id==='pet'?'Пит':id==='main'?'Гл':id))); }
+    function upd(k, v) { allChars[curId][k] = v; save(); }
+    function modStat(k, v) { allChars[curId].stats[k] += v; render(); save(); }
+    function modAttr(k, v) { allChars[curId].attrs[k] += v; render(); save(); }
+    function updCurAttr(k, v) { allChars[curId].currentAttrs[k] = v; save(); }
+    function updEqComp(s, k, v) { if(!allChars[curId].equip[s]) allChars[curId].equip[s] = {}; allChars[curId].equip[s][k] = v; save(); }
+    function promptRep(f) { let v = prompt(f, allChars[curId].rep[f]||0); if(v!==null){allChars[curId].rep[f] = parseInt(v); render(); save();}}
+    function save() { localStorage.setItem('skymir_v6', JSON.stringify(allChars)); }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function exportData() { const blob = new Blob([JSON.stringify(allChars)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'skymir_sheet.json'; a.click(); }
+    function importData(i) { const r = new FileReader(); r.onload = (e) => { allChars = JSON.parse(e.target.result); render(); save(); }; r.readAsText(i.files[0]); }
+
+    init();
+</script>
+</body>
+</html>
+
